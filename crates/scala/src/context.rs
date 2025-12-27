@@ -9,6 +9,14 @@ use wit_bindgen_core::wit_parser::*;
 /// Converts WIT documentation strings into properly formatted Scaladoc with
 /// the correct indentation and continuation markers.
 pub fn format_docs(docs: &Docs) -> String {
+    format_docs_with_indent(docs, 0)
+}
+
+/// Format WIT documentation as Scaladoc comments with custom indentation.
+///
+/// Converts WIT documentation strings into properly formatted Scaladoc with
+/// the specified indentation level (number of spaces) and continuation markers.
+pub fn format_docs_with_indent(docs: &Docs, indent: usize) -> String {
     let content = docs.contents.as_deref().unwrap_or("").trim();
     if content.is_empty() {
         return String::new();
@@ -21,20 +29,22 @@ pub fn format_docs(docs: &Docs) -> String {
         return String::new();
     }
 
+    let indent_str = " ".repeat(indent);
+
     // First line with opening /**
-    writeln!(&mut output, "/** {}", lines[0]).unwrap();
+    writeln!(&mut output, "{}/** {}", indent_str, lines[0]).unwrap();
 
     // Subsequent lines with continuation marker
     for line in &lines[1..] {
         if line.trim().is_empty() {
-            writeln!(&mut output, " *").unwrap();
+            writeln!(&mut output, "{} *", indent_str).unwrap();
         } else {
-            writeln!(&mut output, " *  {}", line).unwrap();
+            writeln!(&mut output, "{} *  {}", indent_str, line).unwrap();
         }
     }
 
     // Closing */
-    writeln!(&mut output, " */").unwrap();
+    writeln!(&mut output, "{} */", indent_str).unwrap();
 
     output
 }

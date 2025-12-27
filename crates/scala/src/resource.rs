@@ -3,7 +3,7 @@
 /// Resources represent opaque handles to objects that can have methods,
 /// constructors, and destructors. This module generates Scala trait-based
 /// representations for both imported and exported resources.
-use crate::{ScalaContext, annotations, context::format_docs};
+use crate::{ScalaContext, annotations, context::{format_docs, format_docs_with_indent}};
 use std::fmt::Write as _;
 use wit_bindgen_core::wit_parser::*;
 
@@ -46,7 +46,7 @@ pub fn render_imported_resource(
             if let FunctionKind::Method(method_resource_id) = func.kind {
                 if method_resource_id == resource_id {
                     let method = render_resource_method(ctx, resolve, &func.name, func);
-                    writeln!(&mut output, "  {}", method).unwrap();
+                    write!(&mut output, "{}", method).unwrap();
                 }
             }
         }
@@ -65,12 +65,12 @@ pub fn render_imported_resource(
             match func.kind {
                 FunctionKind::Constructor(ctor_resource_id) if ctor_resource_id == resource_id => {
                     let ctor = render_resource_constructor(ctx, resolve, &scala_name, func);
-                    writeln!(&mut output, "  {}", ctor).unwrap();
+                    write!(&mut output, "{}", ctor).unwrap();
                 }
                 FunctionKind::Static(static_resource_id) if static_resource_id == resource_id => {
                     let static_method =
                         render_resource_static_method(ctx, resolve, &func.name, func);
-                    writeln!(&mut output, "  {}", static_method).unwrap();
+                    write!(&mut output, "{}", static_method).unwrap();
                 }
                 _ => {}
             }
@@ -121,7 +121,7 @@ pub fn render_exported_resource(
             if let FunctionKind::Method(method_resource_id) = func.kind {
                 if method_resource_id == resource_id {
                     let method = render_exported_resource_method(ctx, resolve, &func.name, func);
-                    writeln!(&mut output, "  {}", method).unwrap();
+                    write!(&mut output, "{}", method).unwrap();
                 }
             }
         }
@@ -141,12 +141,12 @@ pub fn render_exported_resource(
                 FunctionKind::Constructor(ctor_resource_id) if ctor_resource_id == resource_id => {
                     let ctor =
                         render_exported_resource_constructor(ctx, resolve, &scala_name, func);
-                    writeln!(&mut output, "  {}", ctor).unwrap();
+                    write!(&mut output, "{}", ctor).unwrap();
                 }
                 FunctionKind::Static(static_resource_id) if static_resource_id == resource_id => {
                     let static_method =
                         render_exported_resource_static_method(ctx, resolve, &func.name, func);
-                    writeln!(&mut output, "  {}", static_method).unwrap();
+                    write!(&mut output, "{}", static_method).unwrap();
                 }
                 _ => {}
             }
@@ -168,19 +168,19 @@ fn render_resource_method(
     let method_name = ctx.to_camel_case(wit_name);
     let mut output = String::new();
 
-    // Generate scaladoc if docs exist
-    let docs = format_docs(&func.docs);
+    // Generate scaladoc if docs exist (with 2-space indentation for trait body)
+    let docs = format_docs_with_indent(&func.docs, 2);
     if !docs.is_empty() {
         write!(&mut output, "{}", docs).unwrap();
     }
 
     writeln!(
         &mut output,
-        "{}",
+        "  {}",
         annotations::component_resource_method(wit_name)
     )
     .unwrap();
-    write!(&mut output, "def {}(", method_name).unwrap();
+    write!(&mut output, "  def {}(", method_name).unwrap();
 
     // Render parameters
     for (i, (param_name, param_ty)) in func.params.iter().enumerate() {
@@ -217,19 +217,19 @@ fn render_exported_resource_method(
     let method_name = ctx.to_camel_case(wit_name);
     let mut output = String::new();
 
-    // Generate scaladoc if docs exist
-    let docs = format_docs(&func.docs);
+    // Generate scaladoc if docs exist (with 2-space indentation for trait body)
+    let docs = format_docs_with_indent(&func.docs, 2);
     if !docs.is_empty() {
         write!(&mut output, "{}", docs).unwrap();
     }
 
     writeln!(
         &mut output,
-        "{}",
+        "  {}",
         annotations::component_resource_method(wit_name)
     )
     .unwrap();
-    write!(&mut output, "def {}(", method_name).unwrap();
+    write!(&mut output, "  def {}(", method_name).unwrap();
 
     // Render parameters
     for (i, (param_name, param_ty)) in func.params.iter().enumerate() {
@@ -263,19 +263,19 @@ fn render_resource_constructor(
 ) -> String {
     let mut output = String::new();
 
-    // Generate scaladoc if docs exist
-    let docs = format_docs(&func.docs);
+    // Generate scaladoc if docs exist (with 2-space indentation for companion object body)
+    let docs = format_docs_with_indent(&func.docs, 2);
     if !docs.is_empty() {
         write!(&mut output, "{}", docs).unwrap();
     }
 
     writeln!(
         &mut output,
-        "{}",
+        "  {}",
         annotations::component_resource_constructor()
     )
     .unwrap();
-    write!(&mut output, "def apply(").unwrap();
+    write!(&mut output, "  def apply(").unwrap();
 
     // Render parameters
     for (i, (param_name, param_ty)) in func.params.iter().enumerate() {
@@ -303,19 +303,19 @@ fn render_exported_resource_constructor(
 ) -> String {
     let mut output = String::new();
 
-    // Generate scaladoc if docs exist
-    let docs = format_docs(&func.docs);
+    // Generate scaladoc if docs exist (with 2-space indentation for companion object body)
+    let docs = format_docs_with_indent(&func.docs, 2);
     if !docs.is_empty() {
         write!(&mut output, "{}", docs).unwrap();
     }
 
     writeln!(
         &mut output,
-        "{}",
+        "  {}",
         annotations::component_resource_constructor()
     )
     .unwrap();
-    write!(&mut output, "def apply(").unwrap();
+    write!(&mut output, "  def apply(").unwrap();
 
     // Render parameters
     for (i, (param_name, param_ty)) in func.params.iter().enumerate() {
@@ -343,19 +343,19 @@ fn render_resource_static_method(
     let method_name = ctx.to_camel_case(wit_name);
     let mut output = String::new();
 
-    // Generate scaladoc if docs exist
-    let docs = format_docs(&func.docs);
+    // Generate scaladoc if docs exist (with 2-space indentation for companion object body)
+    let docs = format_docs_with_indent(&func.docs, 2);
     if !docs.is_empty() {
         write!(&mut output, "{}", docs).unwrap();
     }
 
     writeln!(
         &mut output,
-        "{}",
+        "  {}",
         annotations::component_resource_static_method(wit_name)
     )
     .unwrap();
-    write!(&mut output, "def {}(", method_name).unwrap();
+    write!(&mut output, "  def {}(", method_name).unwrap();
 
     // Render parameters
     for (i, (param_name, param_ty)) in func.params.iter().enumerate() {
@@ -392,19 +392,19 @@ fn render_exported_resource_static_method(
     let method_name = ctx.to_camel_case(wit_name);
     let mut output = String::new();
 
-    // Generate scaladoc if docs exist
-    let docs = format_docs(&func.docs);
+    // Generate scaladoc if docs exist (with 2-space indentation for companion object body)
+    let docs = format_docs_with_indent(&func.docs, 2);
     if !docs.is_empty() {
         write!(&mut output, "{}", docs).unwrap();
     }
 
     writeln!(
         &mut output,
-        "{}",
+        "  {}",
         annotations::component_resource_static_method(wit_name)
     )
     .unwrap();
-    write!(&mut output, "def {}(", method_name).unwrap();
+    write!(&mut output, "  def {}(", method_name).unwrap();
 
     // Render parameters
     for (i, (param_name, param_ty)) in func.params.iter().enumerate() {
