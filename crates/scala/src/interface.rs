@@ -20,6 +20,7 @@ pub fn render_interface(
     let interface_name = interface.name.as_ref().expect("Interface must have a name");
 
     let package_name = ctx.to_snake_case(interface_name);
+    let type_name = ctx.to_pascal_case(interface_name);
     let mut output = String::new();
 
     // Generate package declaration
@@ -27,8 +28,12 @@ pub fn render_interface(
     writeln!(&mut output, "package {}", package_path).unwrap();
     writeln!(&mut output).unwrap();
 
-    // Generate package object
-    writeln!(&mut output, "package object {} {{", package_name).unwrap();
+    // For imports: use package object; for exports: use trait
+    if is_import {
+        writeln!(&mut output, "package object {} {{", package_name).unwrap();
+    } else {
+        writeln!(&mut output, "trait {} {{", type_name).unwrap();
+    }
     writeln!(&mut output).unwrap();
 
     // Generate type definitions
@@ -102,7 +107,7 @@ pub fn render_interface(
             resolve,
             func,
             is_import,
-            if is_import { Some(namespace) } else { None },
+            namespace,
         );
         generated_functions.push((func_name.clone(), func_code));
     }

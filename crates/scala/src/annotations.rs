@@ -22,13 +22,13 @@ pub fn component_import(namespace: &str, name: &str) -> String {
 ///
 /// # Example
 /// ```scala
-/// @scala.scalajs.component.annotation.ComponentExport("handle-request")
-/// def handleRequest(req: Request): Response
+/// @scala.scalajs.component.annotation.ComponentExport("wasi:cli/run@0.2.0", "run")
+/// def run(): Int
 /// ```
-pub fn component_export(name: &str) -> String {
+pub fn component_export(namespace: &str, name: &str) -> String {
     format!(
-        "@scala.scalajs.component.annotation.ComponentExport(\"{}\")",
-        name
+        "@scala.scalajs.component.annotation.ComponentExport(\"{}\", \"{}\")",
+        namespace, name
     )
 }
 
@@ -188,10 +188,11 @@ pub fn import_function(
 ///
 /// # Example
 /// ```scala
-/// @scala.scalajs.component.annotation.ComponentExport("handle-request")
-/// def handleRequest(req: Request): Response
+/// @scala.scalajs.component.annotation.ComponentExport("wasi:cli/run@0.2.0", "run")
+/// def run(): Int
 /// ```
 pub fn export_function(
+    namespace: &str,
     wit_name: &str,
     scala_name: &str,
     params: &[(String, String)], // (name, type)
@@ -205,7 +206,7 @@ pub fn export_function(
         write!(&mut output, "{}", docs).unwrap();
     }
 
-    writeln!(&mut output, "{}", component_export(wit_name)).unwrap();
+    writeln!(&mut output, "{}", component_export(namespace, wit_name)).unwrap();
     write!(&mut output, "def {}(", scala_name).unwrap();
 
     for (i, (param_name, param_type)) in params.iter().enumerate() {
@@ -243,8 +244,8 @@ mod tests {
     #[test]
     fn test_component_export() {
         assert_eq!(
-            component_export("handle-request"),
-            "@scala.scalajs.component.annotation.ComponentExport(\"handle-request\")"
+            component_export("wasi:cli/run@0.2.0", "run"),
+            "@scala.scalajs.component.annotation.ComponentExport(\"wasi:cli/run@0.2.0\", \"run\")"
         );
     }
 
@@ -317,6 +318,7 @@ mod tests {
     #[test]
     fn test_export_function() {
         let result = export_function(
+            "my:app/handler@1.0.0",
             "handle-request",
             "handleRequest",
             &[("req".to_string(), "Request".to_string())],
@@ -326,7 +328,7 @@ mod tests {
 
         assert!(
             result.contains(
-                "@scala.scalajs.component.annotation.ComponentExport(\"handle-request\")"
+                "@scala.scalajs.component.annotation.ComponentExport(\"my:app/handler@1.0.0\", \"handle-request\")"
             )
         );
         assert!(result.contains("def handleRequest(req: Request): Response"));

@@ -493,7 +493,7 @@ impl ScalaContext {
         resolve: &Resolve,
         func: &Function,
         is_import: bool,
-        namespace: Option<&str>,
+        namespace: &str,
     ) -> String {
         let func_name = self.to_camel_case(&func.name);
         let wit_name = &func.name;
@@ -513,7 +513,6 @@ impl ScalaContext {
         let return_type = func.result.as_ref().map(|ty| self.render_type(resolve, ty));
 
         if is_import {
-            let namespace = namespace.expect("Import functions must have a namespace");
             annotations::import_function(
                 namespace,
                 wit_name,
@@ -523,7 +522,14 @@ impl ScalaContext {
                 &docs,
             )
         } else {
-            annotations::export_function(&wit_name, &func_name, &params, return_type.as_deref(), &docs)
+            annotations::export_function(
+                namespace,
+                wit_name,
+                &func_name,
+                &params,
+                return_type.as_deref(),
+                &docs,
+            )
         }
     }
 }
@@ -720,7 +726,7 @@ mod tests {
             stability: Default::default(),
         };
 
-        let result = ctx.render_function(&resolve, &func, true, Some("test:example/api@1.0.0"));
+        let result = ctx.render_function(&resolve, &func, true, "test:example/api@1.0.0");
 
         assert!(result.contains("@scala.scalajs.component.annotation.ComponentImport(\"test:example/api@1.0.0\", \"read-data\")"));
         assert!(result.contains("def readData("));
@@ -749,11 +755,11 @@ mod tests {
             stability: Default::default(),
         };
 
-        let result = ctx.render_function(&resolve, &func, false, None);
+        let result = ctx.render_function(&resolve, &func, false, "my:app/handler@1.0.0");
 
         assert!(
             result.contains(
-                "@scala.scalajs.component.annotation.ComponentExport(\"handle-request\")"
+                "@scala.scalajs.component.annotation.ComponentExport(\"my:app/handler@1.0.0\", \"handle-request\")"
             )
         );
         assert!(result.contains("def handleRequest("));
