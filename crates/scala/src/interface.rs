@@ -54,17 +54,22 @@ pub fn render_interface(
         }
     }
 
-    // Generate resources
+    // Generate resources (import only - Scala cannot export resources)
     let mut generated_resources = Vec::new();
     for (resource_name, resource_id) in &interface.types {
         let resource_type = &resolve.types[*resource_id];
         if matches!(resource_type.kind, TypeDefKind::Resource) {
-            let resource_code = if is_import {
-                resource::render_imported_resource(ctx, resolve, *resource_id, namespace)
+            if is_import {
+                let resource_code = resource::render_imported_resource(ctx, resolve, *resource_id, namespace);
+                generated_resources.push((resource_name.clone(), resource_code));
             } else {
-                resource::render_exported_resource(ctx, resolve, *resource_id, resource_name)
-            };
-            generated_resources.push((resource_name.clone(), resource_code));
+                // Scala cannot export resources
+                panic!(
+                    "Scala bindings do not support exporting resources. Resource '{}' in interface '{}' cannot be exported.",
+                    resource_name,
+                    interface_name
+                );
+            }
         }
     }
 
@@ -184,12 +189,12 @@ pub fn get_interface_file_path(
         let package_part = parts[0];
         let rest = parts[1];
 
-        segments.push(package_part.to_string());
+        segments.push(ctx.to_snake_case(package_part));
 
         // Split by / for package/interface separation
         let path_parts: Vec<&str> = rest.split('/').collect();
         if !path_parts.is_empty() {
-            segments.push(path_parts[0].to_string());
+            segments.push(ctx.to_snake_case(path_parts[0]));
 
             // Check for version
             if path_parts.len() > 1 {
@@ -267,6 +272,17 @@ mod tests {
 
         let path = get_interface_file_path(&ctx, "my:app/handler@1.0.0", "handler", false);
         assert_eq!(path, "com/example/exports/my/app/v1_0_0/handler.scala");
+    }
+
+    #[test]
+    fn test_get_interface_file_path_with_kebab_case() {
+        let ctx = ScalaContext::new(&Opts {
+            base_package: "com.example".to_string(),
+            binding_root: None,
+        });
+
+        let path = get_interface_file_path(&ctx, "my-org:my-app/my-handler@1.0.0", "my-handler", true);
+        assert_eq!(path, "com/example/my_org/my_app/v1_0_0/my_handler.scala");
     }
 
     #[test]

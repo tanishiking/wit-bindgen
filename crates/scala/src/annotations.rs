@@ -89,23 +89,6 @@ pub fn component_resource_import(namespace: &str, name: &str) -> String {
     )
 }
 
-/// Generate @ComponentResourceExport annotation for exporting resource types.
-///
-/// # Example
-/// ```scala
-/// @scala.scalajs.component.annotation.ComponentResourceExport("counter")
-/// trait Counter {
-///   @ComponentResourceMethod("increment")
-///   def increment(): Unit
-/// }
-/// ```
-pub fn component_resource_export(name: &str) -> String {
-    format!(
-        "@scala.scalajs.component.annotation.ComponentResourceExport(\"{}\")",
-        name
-    )
-}
-
 /// Generate @ComponentResourceConstructor annotation for resource constructors.
 ///
 /// # Example
@@ -294,14 +277,6 @@ mod tests {
         assert_eq!(
             component_resource_import("wasi:io/streams@0.2.0", "input-stream"),
             "@scala.scalajs.component.annotation.ComponentResourceImport(\"wasi:io/streams@0.2.0\", \"input-stream\")"
-        );
-    }
-
-    #[test]
-    fn test_component_resource_export() {
-        assert_eq!(
-            component_resource_export("counter"),
-            "@scala.scalajs.component.annotation.ComponentResourceExport(\"counter\")"
         );
     }
 
