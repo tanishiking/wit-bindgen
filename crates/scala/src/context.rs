@@ -61,6 +61,8 @@ pub struct ScalaContext {
     uses_result: bool,
     /// Track if component tuples are used
     uses_tuples: bool,
+    /// Current interface being rendered (for cross-interface type references)
+    current_interface: Option<InterfaceId>,
 }
 
 impl ScalaContext {
@@ -72,7 +74,53 @@ impl ScalaContext {
             uses_optional: false,
             uses_result: false,
             uses_tuples: false,
+            current_interface: None,
         }
+    }
+
+    /// Set the current interface being rendered (for cross-interface type references).
+    pub fn set_current_interface(&mut self, interface_id: Option<InterfaceId>) {
+        self.current_interface = interface_id;
+    }
+
+    /// Generate fully qualified package path for a type from another interface.
+    fn get_qualified_type_name(&self, resolve: &Resolve, type_id: TypeId, type_name: &str) -> String {
+        let ty = &resolve.types[type_id];
+
+        // Check if this type is from a different interface
+        if let TypeOwner::Interface(type_interface_id) = ty.owner {
+            // If we're in an interface and the type is from a different interface, qualify it
+            if let Some(current_interface_id) = self.current_interface {
+                if type_interface_id != current_interface_id {
+                    // Type is from a different interface - need fully qualified name
+                    let type_interface = &resolve.interfaces[type_interface_id];
+                    let interface_name = type_interface.name.as_ref().expect("Interface must have a name");
+
+                    if let Some(package_id) = type_interface.package {
+                        let package = &resolve.packages[package_id];
+                        let pkg_name = &package.name;
+
+                        // Build the fully qualified path
+                        let mut segments = self.base_package_segments();
+                        segments.push(self.to_snake_case(&pkg_name.namespace));
+                        segments.push(self.to_snake_case(&pkg_name.name));
+
+                        if let Some(version) = &pkg_name.version {
+                            let version_segment = format!("v{}", version.to_string().replace('.', "_"));
+                            segments.push(version_segment);
+                        }
+
+                        segments.push(self.to_snake_case(interface_name));
+                        segments.push(self.to_pascal_case(type_name));
+
+                        return segments.join(".");
+                    }
+                }
+            }
+        }
+
+        // Same interface or no interface context - use simple name
+        self.to_pascal_case(type_name)
     }
 
     /// Render a WIT type to its Scala equivalent with fully qualified names.
@@ -145,10 +193,9 @@ impl ScalaContext {
             | TypeDefKind::Variant(_)
             | TypeDefKind::Enum(_)
             | TypeDefKind::Flags(_) => {
-                // Named types - use the type name
-                // TODO: Add package qualification based on TypeOwner
+                // Named types - use qualified name if from different interface
                 let type_name = ty.name.as_ref().expect("Named types must have a name");
-                self.to_pascal_case(type_name)
+                self.get_qualified_type_name(resolve, id, type_name)
             }
             TypeDefKind::Type(inner) => {
                 // Type alias - render the underlying type
@@ -165,12 +212,12 @@ impl ScalaContext {
                     .name
                     .as_ref()
                     .expect("Resources must have a name");
-                self.to_pascal_case(type_name)
+                self.get_qualified_type_name(resolve, resource_id, type_name)
             }
             TypeDefKind::Resource => {
-                // Resource definition - use the type name
+                // Resource definition - use qualified name if from different interface
                 let type_name = ty.name.as_ref().expect("Resources must have a name");
-                self.to_pascal_case(type_name)
+                self.get_qualified_type_name(resolve, id, type_name)
             }
             TypeDefKind::FixedSizeList(inner, _size) => {
                 // Fixed-size list also maps to Array[T]

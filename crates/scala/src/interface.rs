@@ -19,6 +19,9 @@ pub fn render_interface(
     let interface = &resolve.interfaces[interface_id];
     let interface_name = interface.name.as_ref().expect("Interface must have a name");
 
+    // Set current interface context for type qualification
+    ctx.set_current_interface(Some(interface_id));
+
     let package_name = ctx.to_snake_case(interface_name);
     let type_name = ctx.to_pascal_case(interface_name);
     let mut output = String::new();
