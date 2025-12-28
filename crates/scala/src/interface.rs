@@ -139,13 +139,13 @@ fn get_package_path(ctx: &ScalaContext, namespace: &str, is_import: bool) -> Str
         let package_part = parts[0];
         let rest = parts[1];
 
-        segments.push(package_part.to_string());
+        segments.push(ctx.to_snake_case(package_part));
 
         // Split by / for package/interface separation
         let path_parts: Vec<&str> = rest.split('/').collect();
         if !path_parts.is_empty() {
             // Add package name
-            segments.push(path_parts[0].to_string());
+            segments.push(ctx.to_snake_case(path_parts[0]));
 
             // Check for version (after @)
             if path_parts.len() > 1 {
@@ -223,6 +223,17 @@ mod tests {
 
         let path = get_package_path(&ctx, "wasi:io/streams@0.2.0", true);
         assert_eq!(path, "com.example.wasi.io.v0_2_0");
+    }
+
+    #[test]
+    fn test_get_package_path_import_kebab() {
+        let ctx = ScalaContext::new(&Opts {
+            base_package: "com.example".to_string(),
+            binding_root: None,
+        });
+
+        let path = get_package_path(&ctx, "scala-wasm:scala-wasm/foo-bar@0.2.0", true);
+        assert_eq!(path, "com.example.scala_wasm.scala_wasm.v0_2_0");
     }
 
     #[test]
