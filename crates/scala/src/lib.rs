@@ -29,15 +29,9 @@ impl Opts {
     }
 }
 
-struct ScalaFile {
-    path: String,
-    content: String,
-}
-
 /// Main Scala bindings generator.
 pub struct Scala {
     context: ScalaContext,
-    generated_files: Vec<ScalaFile>,
     imports: HashSet<InterfaceId>,
     exports: HashSet<InterfaceId>,
     has_world_imports: bool,
@@ -48,7 +42,6 @@ impl Scala {
     fn new(opts: Opts) -> Self {
         Self {
             context: ScalaContext::new(&opts),
-            generated_files: Vec::new(),
             imports: HashSet::new(),
             exports: HashSet::new(),
             has_world_imports: false,
@@ -67,7 +60,7 @@ impl WorldGenerator for Scala {
         resolve: &Resolve,
         name: &WorldKey,
         id: InterfaceId,
-        _files: &mut Files,
+        files: &mut Files,
     ) -> Result<()> {
         self.imports.insert(id);
 
@@ -115,10 +108,7 @@ impl WorldGenerator for Scala {
             true, // is_import
         );
 
-        self.generated_files.push(ScalaFile {
-            path: file_path,
-            content,
-        });
+        files.push(&file_path, content.as_bytes());
 
         Ok(())
     }
@@ -154,7 +144,7 @@ impl WorldGenerator for Scala {
         resolve: &Resolve,
         name: &WorldKey,
         id: InterfaceId,
-        _files: &mut Files,
+        files: &mut Files,
     ) -> Result<()> {
         self.exports.insert(id);
 
@@ -202,10 +192,7 @@ impl WorldGenerator for Scala {
             false, // is_import = false for exports
         );
 
-        self.generated_files.push(ScalaFile {
-            path: file_path,
-            content,
-        });
+        files.push(&file_path, content.as_bytes());
 
         Ok(())
     }
@@ -227,6 +214,7 @@ impl WorldGenerator for Scala {
     fn finish(&mut self, resolve: &Resolve, world_id: WorldId, files: &mut Files) -> Result<()> {
         let world = &resolve.worlds[world_id];
         let world_name = &world.name;
+        let mut generated_count = self.imports.len() + self.exports.len();
 
         // Generate world-level import file if there are world-level imports
         if self.has_world_imports {
@@ -237,10 +225,8 @@ impl WorldGenerator for Scala {
                 true, // is_import
             ) {
                 let file_path = world::get_world_file_path(&self.context, world_name, true);
-                self.generated_files.push(ScalaFile {
-                    path: file_path,
-                    content,
-                });
+                files.push(&file_path, content.as_bytes());
+                generated_count += 1;
             }
         }
 
@@ -253,21 +239,14 @@ impl WorldGenerator for Scala {
                 false, // is_import = false for exports
             ) {
                 let file_path = world::get_world_file_path(&self.context, world_name, false);
-                self.generated_files.push(ScalaFile {
-                    path: file_path,
-                    content,
-                });
+                files.push(&file_path, content.as_bytes());
+                generated_count += 1;
             }
-        }
-
-        // Write all generated files
-        for file in &self.generated_files {
-            files.push(&file.path, file.content.as_bytes());
         }
 
         eprintln!(
             "Generated {} Scala files ({} imports, {} exports)",
-            self.generated_files.len(),
+            generated_count,
             self.imports.len(),
             self.exports.len()
         );
