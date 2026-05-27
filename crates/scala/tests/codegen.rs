@@ -133,7 +133,7 @@ fn test_resources() {
     let contents: Vec<_> = files.iter().collect();
     let scala_content = std::str::from_utf8(contents[0].1).unwrap();
 
-    assert!(scala_content.contains("trait Counter"));
+    assert!(scala_content.contains("final class Counter private () extends Object"));
     assert!(scala_content.contains("object Counter"));
     assert!(scala_content.contains("@scala.scalajs.wit.annotation.WitResourceImport"));
     assert!(
@@ -433,4 +433,3 @@ fn test_with_package_level_type_resolution() {
         export_content
     );
 }
-

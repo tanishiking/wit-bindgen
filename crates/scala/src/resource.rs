@@ -1,13 +1,13 @@
 /// Resource generation for WebAssembly Component Model resources.
 ///
 /// Resources represent opaque handles to objects that can have methods,
-/// constructors, and destructors. This module generates Scala trait-based
-/// representations for both imported and exported resources.
+/// constructors, and destructors. This module generates Scala final-class
+/// representations for imported resources.
 use crate::{ScalaContext, annotations, context::{format_docs, format_docs_with_indent}};
 use std::fmt::Write as _;
 use wit_bindgen_core::wit_parser::*;
 
-/// Generate an imported resource as a Scala trait with companion object.
+/// Generate an imported resource as a Scala final class with companion object.
 ///
 /// Imported resources are defined by the host and accessed from guest code.
 /// They have methods marked with `= scala.scalajs.component.native`.
@@ -29,14 +29,19 @@ pub fn render_imported_resource(
         write!(&mut output, "{}", docs).unwrap();
     }
 
-    // Generate the trait with annotation
+    // Generate the class with annotation
     writeln!(
         &mut output,
         "{}",
         annotations::component_resource_import(namespace, resource_name)
     )
     .unwrap();
-    writeln!(&mut output, "trait {} {{", scala_name).unwrap();
+    writeln!(
+        &mut output,
+        "final class {} private () extends Object {{",
+        scala_name
+    )
+    .unwrap();
 
     // Collect instance methods
     if let TypeOwner::Interface(iface_id) = resource.owner {
@@ -95,7 +100,7 @@ pub fn render_resource_method(
     let method_name = ctx.to_camel_case(func.item_name());
     let mut output = String::new();
 
-    // Generate scaladoc if docs exist (with 2-space indentation for trait body)
+    // Generate scaladoc if docs exist (with 2-space indentation for class body)
     let docs = format_docs_with_indent(&func.docs, 2);
     if !docs.is_empty() {
         write!(&mut output, "{}", docs).unwrap();

@@ -222,7 +222,7 @@ resource counter {
 Generated Scala:
 ```scala
 @scala.scalajs.wit.annotation.WitResourceImport("example:state/counter", "counter")
-trait Counter {
+final class Counter private () extends Object {
   @scala.scalajs.wit.annotation.WitResourceMethod("increment")
   def increment(): Unit = scala.scalajs.wit.native
 
